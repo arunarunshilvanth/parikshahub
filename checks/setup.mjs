@@ -1,0 +1,12 @@
+import {readFileSync,writeFileSync} from "node:fs";
+const pkg=JSON.parse(readFileSync("package.json","utf8"));
+const s=pkg.scripts;
+if(!s.dev.includes("npm:dev:gateway")||!s["portal:start"]) throw Error("Expected PH-09 scripts");
+s["qa:gateway"]="node --import tsx checks/gateway.mjs";
+s["qa:dev"]=s.dev.replace("npm:dev:gateway","npm:qa:gateway");
+s.scenario="node --import tsx checks/run.mjs";
+s["qa:all"]="npm run scenario -- all";
+s["qa:random"]="npm run scenario -- random";
+s["qa:load"]="npm run scenario -- load";
+writeFileSync("package.json",JSON.stringify(pkg,null,2)+"\n");
+console.log("PH-10 scripts ready");

@@ -25,7 +25,13 @@
     "scores:report": "node --import tsx services/results/scoring/report.ts",
     "portal:keys": "node --env-file=.env portal/keys.mjs",
     "portal:build": "npm --prefix portal run build",
-    "portal:start": "node --env-file=.env portal/server.mjs"
+    "portal:start": "node --env-file=.env portal/server.mjs",
+    "qa:gateway": "node --import tsx checks/gateway.mjs",
+    "qa:dev": "concurrently -n APPLICATIONS,LOGISTICS,RESULTS,GATEWAY,SEATS,CARDS,SCANS,SCORES,WEB -c green,blue,magenta,yellow npm:dev:applications npm:dev:logistics npm:dev:results npm:qa:gateway npm:seats:worker npm:cards:worker npm:scans:worker npm:scores:worker npm:portal:start",
+    "scenario": "node --import tsx checks/run.mjs",
+    "qa:all": "npm run scenario -- all",
+    "qa:random": "npm run scenario -- random",
+    "qa:load": "npm run scenario -- load"
   },
   "keywords": [],
   "author": "",
