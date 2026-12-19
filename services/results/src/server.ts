@@ -1,3 +1,4 @@
+import { scans } from "../scans/routes.js";
 import express from "express";
 
 const app = express();
@@ -12,6 +13,8 @@ app.get("/health", (_req, res) => {
     status: "UP",
   });
 });
+
+app.use("/api/v1/scans", scans);
 
 app.listen(PORT, () => {
   console.log(`Results service running on port ${PORT}`);
