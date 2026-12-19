@@ -1,0 +1,24 @@
+{
+  "name": "parikshahub",
+  "version": "0.1.0",
+  "description": "Government recruitment examination management platform",
+  "scripts": {
+    "dev:applications": "tsx watch services/applications/src/server.ts",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "UNLICENSED",
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "express": "^5.3.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^24.19.5",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3"
+  }
+}
