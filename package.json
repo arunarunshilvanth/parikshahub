@@ -9,7 +9,11 @@
     "dev:logistics": "tsx watch services/logistics/src/server.ts",
     "dev:results": "tsx watch services/results/src/server.ts",
     "dev:gateway": "tsx watch services/gateway/src/server.ts",
-    "dev": "concurrently -n APPLICATIONS,LOGISTICS,RESULTS,GATEWAY -c green,blue,magenta,yellow npm:dev:applications npm:dev:logistics npm:dev:results npm:dev:gateway"
+    "dev": "concurrently -n APPLICATIONS,LOGISTICS,RESULTS,GATEWAY,SEATS -c green,blue,magenta,yellow npm:dev:applications npm:dev:logistics npm:dev:results npm:dev:gateway npm:seats:worker",
+    "seats:check": "tsx services/logistics/allocation/check.ts",
+    "seats:worker": "tsx services/logistics/allocation/start.ts",
+    "seats:publish": "tsx services/applications/allocation/send.ts",
+    "seats:report": "tsx services/logistics/allocation/report.ts"
   },
   "keywords": [],
   "author": "",
@@ -19,6 +23,7 @@
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
+    "bullmq": "^5.81.6",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "pg": "^8.23.1"
