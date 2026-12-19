@@ -1,8 +1,9 @@
 import express from "express";
-import { paymentRouter } from "./payments.js";
 
 import { candidateRouter } from "./candidates.js";
 import { applicationRouter } from "./applications.js";
+import { paymentRouter } from "./payments.js";
+import { callbackRouter } from "./callback.js";
 
 const app = express();
 
@@ -13,9 +14,14 @@ app.use(express.json());
 // Candidate registration
 app.use("/api/v1/candidates", candidateRouter);
 
-// Examination application
+// Examination applications
 app.use("/api/v1/applications", applicationRouter);
+
+// Payment initiation and submission
 app.use("/api/v1/payments", paymentRouter);
+
+// Payment gateway callbacks
+app.use("/api/v1/payments", callbackRouter);
 
 // Health check
 app.get("/health", (_req, res) => {
