@@ -435,8 +435,8 @@ function Dashboard({ data, run, busy }) {
             ) : (
               <Panel icon={ScanLine} title="Scanning simulator">
                 <p>
-                  Ten generated sheets, two parts each. One sheet uses this
-                  candidate’s ID and assigned shift. The other nine are
+                  {r.expected} generated sheets, two parts each. One sheet uses this
+                  candidate’s ID and assigned shift. The other {r.expected - 1} are
                   fictional peers.
                 </p>
                 {btn(
@@ -445,12 +445,12 @@ function Dashboard({ data, run, busy }) {
                   s.ready && !ready && !r.released,
                 )}
                 {btn("Hub A · Resume upload", "resume", s.ready && !r.released)}
-                {btn("Hub B · Replay batch", "replay", ready === 10)}
+                {btn("Hub B · Replay batch", "replay", ready === r.expected)}
               </Panel>
             )}
             <Panel icon={BookOpen} title="Scan progress">
-              <strong>{ready} / 10</strong>
-              <progress value={ready} max="10" />
+              <strong>{ready} / {r.expected}</strong>
+              <progress value={ready} max={r.expected} />
               {["UPLOADING", "QUEUED", "READY", "REVIEW"].map((st) => (
                 <div className="row" key={st}>
                   {st}
@@ -473,7 +473,7 @@ function Dashboard({ data, run, busy }) {
                 {btn(
                   "Score provisional key",
                   "v1",
-                  ready === 10 && !r.released,
+                  ready === r.expected && !r.released,
                 )}
                 {btn(
                   "Re-score corrected key",

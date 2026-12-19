@@ -2,7 +2,11 @@
 
 The Results service owns all scan rows and the private ph-answer-scans bucket. This is a simulator with two trusted hub keys. Use fictional data only.
 
-## Run from the PH-06 repository root
+## Roster prerequisite
+
+PH-12B adds a trusted operator step. Use the PH-11 Compose installation for a new checkout. The CLI fixture and portal register the expected candidate IDs and shifts before upload. POST /internal/portal/roster takes the internal service key in x-internal and a JSON object with exam and people. Each person has candidate and shift. An identical retry returns 200, changes return 409. An unknown candidate or wrong shift is rejected before storing a new sheet. This is a simulation of the expected roster. Actual attendance reconciliation is outside this demo.
+
+## Historical setup from the PH-06 repository root
 
 Stop npm run dev before installation. Extract the ZIP to the root. Run these commands in PowerShell.
 

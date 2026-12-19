@@ -25,6 +25,9 @@ scans.post("/",json({limit:"16kb"}),async(req,res)=>{
   if(!label(exam)||!label(candidate)||!label(batch)||![1,2,3].includes(shift)||
      !digest(sum)||!Array.isArray(parts)||parts.length<1||parts.length>32||!parts.every(digest))
     return res.sendStatus(400);
+  const expected=await db.query(`SELECT 1 FROM results.roster
+    WHERE exam=$1 AND members -> $2::text = to_jsonb($3::int)`,[exam,candidate,shift]);
+  if(!expected.rowCount) return res.status(409).json({error:"Register this candidate and shift before upload"});
   await db.query(`INSERT INTO results.sheet(exam,candidate,shift,digest,parts,hub,batch)
     VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING`,
     [exam,candidate,shift,sum,parts,req.get("x-hub"),batch]);

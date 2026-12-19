@@ -1,6 +1,6 @@
 name: phreview
 x-node: &node
-  image: phreview-node:local
+  image: ${PH_IMAGE:-phreview-node:local}
   pull_policy: never
   init: true
   environment: &settings
@@ -10,8 +10,9 @@ x-node: &node
     PH_STORAGE_URL: http://minio:9000
     PH_STORAGE_USER: phreview
     PH_STORAGE_PASSWORD: review-local-objects
-    CARD_VERIFY_BASE: http://127.0.0.1:5006
+    CARD_VERIFY_BASE: http://127.0.0.1:${PH_QR_PORT:-5006}
     PORTAL_DEMO_ID: 10000000-0000-4000-8000-000000000001
+    PH_DEMO_SHEETS: ${PH_DEMO_SHEETS:-10}
     PH_LATE_MS: ${PH_REVIEW_LATE_MS:-3000}
   volumes:
     - keys:/run/ph:ro
@@ -51,7 +52,7 @@ services:
     volumes: ["objects:/data"]
   prepare:
     pull_policy: build
-    image: phreview-node:local
+    image: ${PH_IMAGE:-phreview-node:local}
     build:
       context: .
       dockerfile: review/Dockerfile
@@ -89,7 +90,7 @@ services:
   verify:
     <<: *node
     command: ["node","--env-file=.env","--import","tsx","review/verify.mjs"]
-    ports: ["127.0.0.1:5006:5005"]
+    ports: ["127.0.0.1:${PH_QR_PORT:-5006}:5005"]
   scans:
     <<: *node
     command: ["node","--env-file=.env","--import","tsx","services/results/scans/worker.ts"]
@@ -100,7 +101,7 @@ services:
     <<: *node
     command: ["node","--env-file=.env","portal/server.mjs"]
     volumes: ["keys:/run/ph:ro","reports:/app/checks/local","accounts:/app/.portal-accounts"]
-    ports: ["127.0.0.1:5174:5173"]
+    ports: ["127.0.0.1:${PH_WEB_PORT:-5174}:5173"]
     healthcheck:
       test: ["CMD","node","review/smoke.mjs"]
       start_period: 25s

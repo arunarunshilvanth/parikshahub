@@ -14,3 +14,16 @@ CREATE TABLE IF NOT EXISTS results.sheet (
   CHECK(state <> 'READY' OR (answers IS NOT NULL AND object_key IS NOT NULL))
 );
 CREATE INDEX IF NOT EXISTS sheet_pending ON results.sheet(received_at) WHERE state='QUEUED';
+
+-- A closed list of expected candidate IDs and shifts, independent of upload progress.
+CREATE TABLE IF NOT EXISTS results.roster (
+  exam text PRIMARY KEY,
+  members jsonb NOT NULL CHECK (jsonb_typeof(members)='object' AND members <> '{}'::jsonb),
+  expected integer NOT NULL CHECK (expected>0)
+);
+-- Adopt only prior fixed-size batches. Partial historical batches register on resume.
+INSERT INTO results.roster(exam,members,expected)
+SELECT exam,jsonb_object_agg(candidate,shift),count(*)::int FROM results.sheet
+WHERE exam LIKE 'PH07-%' AND NOT EXISTS (SELECT 1 FROM results.roster r WHERE r.exam=sheet.exam)
+GROUP BY exam HAVING count(*)=10 AND count(DISTINCT shift)=3
+ON CONFLICT DO NOTHING;

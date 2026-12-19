@@ -4,8 +4,8 @@ import {randomTests} from "./random.mjs";
 import {payment} from "./payment.mjs";
 import {verify,load} from "./load.mjs";
 const mode=process.argv[2]??"all", seed=Number(process.argv[3]??2026);
-if(!["all","random","1","2","4","7","10","load"].includes(mode)||!Number.isInteger(seed)||seed<0||seed>4294967295)
-  throw Error("Usage: npm run scenario -- <all|1|2|4|7|10|random|load> [uint32 seed]");
+if(!["all","random","1","2","4","7","10","11","journey","load"].includes(mode)||!Number.isInteger(seed)||seed<0||seed>4294967295)
+  throw Error("Usage: npm run scenario -- <all|1|2|4|7|10|11|journey|random|load> [uint32 seed]");
 function check(file,...args){
   return new Promise((resolve,reject)=>{
     const child=spawn(process.execPath,["--import","tsx","services/"+file+"/check.ts",...args],
@@ -18,6 +18,8 @@ function check(file,...args){
 }
 async function run(){
   console.log("PH-10",mode,"seed",seed);
+  if(mode==="11"||mode==="all")await import("./cohort.mjs");
+  if(mode==="journey"||mode==="all")await import("./journey.mjs");
   if(["all","random","2"].includes(mode))randomTests(seed);
   if(["all","1"].includes(mode))await payment();
   if(["all","2"].includes(mode))await check("logistics/allocation");

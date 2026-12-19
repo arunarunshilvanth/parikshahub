@@ -11,7 +11,7 @@ Restart npm run dev in the first terminal. Wait for Scoring worker ready. In the
     npm run scores:check
     npm run scores:report -- TEST-1
 
-By default this uses the newest complete PH07- test exam. Set SCORE_EXAM in the second terminal to pin a specific batch. Only the ten fictional candidates with all three shifts are supported in this demo. No Candidate, Application or Logistics tables are read. No public API exposes results. Run report with TEST-1 through TEST-10 to inspect the evidence. Both scripts are local operator tools.
+By default this uses the newest complete PH07- test exam. Set SCORE_EXAM in the second terminal to pin a specific batch. The CLI check uses a fixed ten-person fixture. The scorer uses the declared candidate and shift list for each exam. No Candidate, Application or Logistics tables are read. The portal requires release and candidate login for access to marks. Run report with TEST-1 through TEST-10 to inspect the evidence. Both scripts are local operator tools.
 
 ## Rules
 
@@ -27,4 +27,6 @@ Each audit entry identifies the sheet UUID, MinIO object key, SHA-256 digest, su
 
 ## Limits
 
-Keep ingestion closed before scoring. This lab assumes ten known synthetic sheets. It does not implement the full roster closure protocol, objection decisions, public release, role-based result access, merit ordering or a large-scale benchmark. One transaction per small batch makes an incomplete revision invisible. A large cohort would need partitioned work, durable progress and a final completeness check before release.
+A trusted operator must declare the expected roster before upload. The scorer checks every candidate and shift against it. Results become visible after manual release. The synthetic portal generator accepts 3 to 50 sheets, default 10. The worker itself uses roster size. Each small cohort fits in one transaction. On failure all computation is repeated. Larger cohorts would need partitioned work, progress tracking and an atomic publication gate.
+
+Use npm run scenario -- 11 to exercise the real grading function with an isolated worker. The tests kill it halfway through grading and just before transaction commit in separate exams. Each replacement receives the stalled job and checks that exactly one complete revision was saved.

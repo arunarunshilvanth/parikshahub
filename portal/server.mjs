@@ -182,7 +182,7 @@ app.post("/api/action", async (req, res) => {
       return res.json(await results("release", { exam: batch }));
     if (
       ["v1", "v2"].includes(action) &&
-      result.counts.READY === 10 &&
+      result.counts.READY === result.expected &&
       !result.released
     ) {
       if (action === "v2" && !result.versions.length)

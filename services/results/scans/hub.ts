@@ -21,7 +21,15 @@ export function sheet(exam:string,n:number){
   return {meta,chunks,answers};
 }
 export type Receipt={id:string;state:string;missing:number[]};
+export async function declareRoster(exam:string,people:{candidate:string;shift:number}[],expected=200){
+  const target=new URL("/internal/portal/roster",url);
+  const reply=await fetch(target.toString(),{method:"POST",signal:AbortSignal.timeout(10000),
+    headers:{"Content-Type":"application/json","x-internal":process.env.PORTAL_INTERNAL??""},
+    body:JSON.stringify({exam,people})});
+  if(reply.status!==expected) throw Error("Roster registration returned "+reply.status);
+}
 export async function batch(exam:string,hub:string,interrupt=false){
+  await declareRoster(exam,Array.from({length:10},(_,i)=>({candidate:"TEST-"+(i+1),shift:1+(i+1)%3})));
   let sent=0;
   for(let n=1;n<=10;n++) {
     const {meta,chunks}=sheet(exam,n);

@@ -20,6 +20,8 @@ The command stops on the first failed check and exits nonzero. To isolate a fail
 | npm run scenario -- 4 | Kill the dedicated test worker between its fifth file upload and the corresponding database update. Recover ten readable PDFs, check their verification tokens and revoke one. |
 | npm run scenario -- 7 | Interrupt a two-part upload after 11 parts, reject damaged bytes, resume nine parts and replay a second hub. Check IDs, stored digests, ten final images and all 1,500 answers. |
 | npm run scenario -- 10 | Create new scan inputs, run two concurrent revised scores, reconcile both versions and the audit trail. Verify marks stay hidden until the test releases that synthetic group. |
+| npm run scenario -- 11 | Verify 7, 9 and 13 sheets. Kill isolated scoring workers at the halfway and before-commit checkpoints. Require rollback, stalled-job recovery, safe replay and complete release. |
+| npm run scenario -- journey | Register a new fictional profile, use its session to apply and pay, allocate, fetch its PDF, interrupt and resume the scan, score twice and release. Check a second candidate cannot access the first account's selection, ticket or marks. |
 | npm run qa:random | Run the seat planner checks offline without a database. |
 | npm run qa:load | Prepare a fresh ten-sheet group, verify scoring, release just this group, then measure successful candidate result lookups. |
 
