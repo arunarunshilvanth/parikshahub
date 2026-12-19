@@ -1,12 +1,21 @@
 import express from "express";
+
 import { candidateRouter } from "./candidates.js";
+import { applicationRouter } from "./applications.js";
+
 const app = express();
 
 const PORT = Number(process.env.PORT ?? 5001);
 
 app.use(express.json());
+
+// Candidate registration
 app.use("/api/v1/candidates", candidateRouter);
 
+// Examination application
+app.use("/api/v1/applications", applicationRouter);
+
+// Health check
 app.get("/health", (_req, res) => {
   res.status(200).json({
     service: "applications",
