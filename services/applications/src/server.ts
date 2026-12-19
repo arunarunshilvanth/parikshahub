@@ -1,4 +1,5 @@
 import express from "express";
+import { paymentRouter } from "./payments.js";
 
 import { candidateRouter } from "./candidates.js";
 import { applicationRouter } from "./applications.js";
@@ -14,6 +15,7 @@ app.use("/api/v1/candidates", candidateRouter);
 
 // Examination application
 app.use("/api/v1/applications", applicationRouter);
+app.use("/api/v1/payments", paymentRouter);
 
 // Health check
 app.get("/health", (_req, res) => {
