@@ -9,11 +9,15 @@
     "dev:logistics": "tsx watch services/logistics/src/server.ts",
     "dev:results": "tsx watch services/results/src/server.ts",
     "dev:gateway": "tsx watch services/gateway/src/server.ts",
-    "dev": "concurrently -n APPLICATIONS,LOGISTICS,RESULTS,GATEWAY,SEATS -c green,blue,magenta,yellow npm:dev:applications npm:dev:logistics npm:dev:results npm:dev:gateway npm:seats:worker",
+    "dev": "concurrently -n APPLICATIONS,LOGISTICS,RESULTS,GATEWAY,SEATS,CARDS -c green,blue,magenta,yellow npm:dev:applications npm:dev:logistics npm:dev:results npm:dev:gateway npm:seats:worker npm:cards:worker",
     "seats:check": "tsx services/logistics/allocation/check.ts",
     "seats:worker": "tsx services/logistics/allocation/start.ts",
     "seats:publish": "tsx services/applications/allocation/send.ts",
-    "seats:report": "tsx services/logistics/allocation/report.ts"
+    "seats:report": "tsx services/logistics/allocation/report.ts",
+    "cards:storage": "docker compose -p phstorage --env-file .env -f services/logistics/cards/compose.yaml up -d && node services/logistics/cards/wait.mjs",
+    "cards:check": "node --import tsx services/logistics/cards/check.ts",
+    "cards:worker": "node --import tsx services/logistics/cards/start.ts",
+    "cards:issue": "node --import tsx services/logistics/cards/issue.ts"
   },
   "keywords": [],
   "author": "",
@@ -21,17 +25,21 @@
   "type": "module",
   "private": true,
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1194.0",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "bullmq": "^5.81.6",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
-    "pg": "^8.23.1"
+    "pdf-lib": "^1.17.1",
+    "pg": "^8.23.1",
+    "qrcode": "^1.5.4"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
     "@types/node": "^24.19.5",
     "@types/pg": "^8.23.1",
+    "@types/qrcode": "^1.5.6",
     "concurrently": "^10.1.0",
     "prisma": "^7.10.1",
     "tsx": "^4.23.16",
