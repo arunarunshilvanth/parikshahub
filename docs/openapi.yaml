@@ -1,0 +1,927 @@
+openapi: 3.0.3
+info:
+  title: ParikshaHub review API
+  version: 1.0.0
+  description: All HTTP API routes exposed to the review host plus the private scan hub protocol. The
+    portal serves static files at /. Portal JSON limit is 8 KiB. Use the ph cookie issued by login or
+    registration. Sessions are held in memory for up to eight hours. Every portal POST requires x-portal
+    set to 1. Department integration is unimplemented. No department routes exist.
+servers:
+- url: http://127.0.0.1:5174
+paths:
+  /:
+    get:
+      tags:
+      - Portal
+      operationId: portal
+      summary: Load the portal HTML
+      description: Load the portal HTML
+      security: []
+      responses:
+        '200':
+          description: Success
+          content:
+            text/html:
+              schema:
+                type: string
+  /api/login:
+    post:
+      tags:
+      - Portal
+      operationId: login
+      summary: Start a role session
+      description: Start a role session
+      security: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OK'
+          headers:
+            Set-Cookie:
+              description: Set or clear HttpOnly SameSite Strict ph session
+              schema:
+                type: string
+        '400':
+          description: Invalid request or missing prerequisite
+        '401':
+          description: Missing or invalid session or credentials
+        '403':
+          description: Request header, role, selection or workflow stage rejected
+      parameters:
+      - name: x-portal
+        in: header
+        required: true
+        schema:
+          type: string
+          enum:
+          - '1'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Login'
+  /api/register:
+    post:
+      tags:
+      - Portal
+      operationId: register
+      summary: Register a fictional candidate
+      description: Register a fictional candidate. Save the returned key immediately. Starts a candidate
+        session.
+      security: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  key:
+                    type: string
+                required:
+                - key
+          headers:
+            Set-Cookie:
+              description: Set or clear HttpOnly SameSite Strict ph session
+              schema:
+                type: string
+        '400':
+          description: Invalid request or missing prerequisite
+        '403':
+          description: Request header, role, selection or workflow stage rejected
+        '409':
+          description: Duplicate registration, conflicting identity or missing parts
+        '503':
+          description: Dependency or request processing failure
+      parameters:
+      - name: x-portal
+        in: header
+        required: true
+        schema:
+          type: string
+          enum:
+          - '1'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Register'
+  /api/logout:
+    post:
+      tags:
+      - Portal
+      operationId: logout
+      summary: End the current session
+      description: End the current session
+      security:
+      - Session: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OK'
+          headers:
+            Set-Cookie:
+              description: Set or clear HttpOnly SameSite Strict ph session
+              schema:
+                type: string
+        '401':
+          description: Missing or invalid session or credentials
+        '403':
+          description: Request header, role, selection or workflow stage rejected
+      parameters:
+      - name: x-portal
+        in: header
+        required: true
+        schema:
+          type: string
+          enum:
+          - '1'
+  /api/select:
+    post:
+      tags:
+      - Portal
+      operationId: selectProfile
+      summary: Select an available profile as scanner or admin
+      description: Select an available profile as scanner or admin
+      security:
+      - Session: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OK'
+        '401':
+          description: Missing or invalid session or credentials
+        '403':
+          description: Request header, role, selection or workflow stage rejected
+      parameters:
+      - name: x-portal
+        in: header
+        required: true
+        schema:
+          type: string
+          enum:
+          - '1'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: string
+              required:
+              - id
+  /api/state:
+    get:
+      tags:
+      - Portal
+      operationId: state
+      summary: Read the current session profile
+      description: Read the current session profile. Seat can be empty. Staff receive counts instead of
+        marks.
+      security:
+      - Session: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/State'
+        '401':
+          description: Missing or invalid session or credentials
+        '404':
+          description: Resource unavailable
+        '503':
+          description: Dependency or request processing failure
+  /api/ticket:
+    get:
+      tags:
+      - Portal
+      operationId: ticket
+      summary: Download the signed-in candidate’s issued PDF
+      description: Download the signed-in candidate’s issued PDF
+      security:
+      - Session: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '400':
+          description: Invalid request or missing prerequisite
+        '401':
+          description: Missing or invalid session or credentials
+        '403':
+          description: Request header, role, selection or workflow stage rejected
+        '404':
+          description: Resource unavailable
+        '503':
+          description: Dependency or request processing failure
+  /api/action:
+    post:
+      tags:
+      - Portal
+      operationId: act
+      summary: Execute an action on the session profile
+      description: Execute an action on the session profile. Candidate can apply or pay. Admin can allocate,
+        request a card, queue v1 then v2 when all sheets are ready, and release. Scanner can pause, resume
+        or replay after issue. A message can mean pending, queued or incomplete. Refresh state for completion.
+      security:
+      - Session: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '400':
+          description: Invalid request or missing prerequisite
+        '401':
+          description: Missing or invalid session or credentials
+        '403':
+          description: Request header, role, selection or workflow stage rejected
+        '404':
+          description: Resource unavailable
+        '409':
+          description: Duplicate registration, conflicting identity or missing parts
+        '503':
+          description: Dependency or request processing failure
+      parameters:
+      - name: x-portal
+        in: header
+        required: true
+        schema:
+          type: string
+          enum:
+          - '1'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Action'
+  /verify/{token}:
+    get:
+      tags:
+      - Verifier
+      operationId: verifyTicket
+      summary: Check a QR token without exposing candidate details
+      description: Check a QR token without exposing candidate details
+      security: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - VALID
+                    - INVALID
+                required:
+                - status
+      servers:
+      - url: http://127.0.0.1:5006
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+  /internal/portal/roster:
+    post:
+      tags:
+      - Private Results
+      operationId: registerRoster
+      summary: Register roster or replay identical membership
+      description: Register roster or replay identical membership
+      security:
+      - InternalKey: []
+      responses:
+        '200':
+          description: Success
+          content:
+            text/plain:
+              schema:
+                type: string
+        '400':
+          description: Invalid request or missing prerequisite
+        '403':
+          description: Request header, role, selection or workflow stage rejected
+        '409':
+          description: Duplicate registration, conflicting identity or missing parts
+      servers:
+      - url: http://results:5003
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Roster'
+  /api/v1/scans:
+    post:
+      tags:
+      - Private Results
+      operationId: manifest
+      summary: Start or resume a sheet
+      description: Start or resume a sheet. Register the roster first. The whole image and each part use
+        lowercase SHA-256 digests.
+      security:
+      - HubKey: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '400':
+          description: Invalid request or missing prerequisite
+        '401':
+          description: Missing or invalid session or credentials
+        '409':
+          description: Duplicate registration, conflicting identity or missing parts
+        '503':
+          description: Dependency or request processing failure
+      servers:
+      - url: http://results:5003
+      parameters:
+      - name: x-hub
+        in: header
+        required: true
+        schema:
+          type: string
+          enum:
+          - A
+          - B
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Manifest'
+  /api/v1/scans/{id}:
+    get:
+      tags:
+      - Private Results
+      operationId: missing
+      summary: Read sheet state and missing part indexes
+      description: Read sheet state and missing part indexes
+      security:
+      - HubKey: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '400':
+          description: Invalid request or missing prerequisite
+        '401':
+          description: Missing or invalid session or credentials
+        '404':
+          description: Resource unavailable
+        '503':
+          description: Dependency or request processing failure
+      servers:
+      - url: http://results:5003
+      parameters:
+      - name: x-hub
+        in: header
+        required: true
+        schema:
+          type: string
+          enum:
+          - A
+          - B
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/scans/{id}/parts/{index}:
+    put:
+      tags:
+      - Private Results
+      operationId: uploadPart
+      summary: Send a nonempty part up to 1 MiB at a zero-based index
+      description: Send a nonempty part up to 1 MiB at a zero-based index
+      security:
+      - HubKey: []
+      responses:
+        '204':
+          description: Success
+        '400':
+          description: Invalid request or missing prerequisite
+        '401':
+          description: Missing or invalid session or credentials
+        '404':
+          description: Resource unavailable
+        '422':
+          description: Invalid part index, bytes or checksum
+        '503':
+          description: Dependency or request processing failure
+      servers:
+      - url: http://results:5003
+      parameters:
+      - name: x-hub
+        in: header
+        required: true
+        schema:
+          type: string
+          enum:
+          - A
+          - B
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: index
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 31
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+  /api/v1/scans/{id}/finish:
+    post:
+      tags:
+      - Private Results
+      operationId: finish
+      summary: Queue a complete sheet or return its existing state
+      description: Queue a complete sheet or return its existing state
+      security:
+      - HubKey: []
+      responses:
+        '202':
+          description: Accepted for processing
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  state:
+                    type: string
+                    enum:
+                    - UPLOADING
+                    - QUEUED
+                    - READY
+                    - REVIEW
+                required:
+                - id
+                - state
+        '400':
+          description: Invalid request or missing prerequisite
+        '401':
+          description: Missing or invalid session or credentials
+        '404':
+          description: Resource unavailable
+        '409':
+          description: Duplicate registration, conflicting identity or missing parts
+        '503':
+          description: Dependency or request processing failure
+      servers:
+      - url: http://results:5003
+      parameters:
+      - name: x-hub
+        in: header
+        required: true
+        schema:
+          type: string
+          enum:
+          - A
+          - B
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+components:
+  securitySchemes:
+    Session:
+      type: apiKey
+      in: cookie
+      name: ph
+    HubKey:
+      type: apiKey
+      in: header
+      name: x-hub-key
+    InternalKey:
+      type: apiKey
+      in: header
+      name: x-internal
+  schemas:
+    OK:
+      type: object
+      properties:
+        ok:
+          type: boolean
+          enum:
+          - true
+      required:
+      - ok
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      required:
+      - message
+    Login:
+      type: object
+      properties:
+        role:
+          type: string
+          enum:
+          - candidate
+          - scanner
+          - admin
+        key:
+          type: string
+          minLength: 1
+          writeOnly: true
+      required:
+      - role
+      - key
+    Register:
+      type: object
+      properties:
+        name:
+          type: string
+          pattern: ^[a-zA-Z .'-]{2,60}$
+        email:
+          type: string
+          format: email
+          maxLength: 254
+      required:
+      - name
+      - email
+    Person:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+          description: Candidate only
+        application:
+          type: string
+          nullable: true
+        exam:
+          type: string
+          nullable: true
+        districts:
+          type: array
+          items:
+            type: string
+          nullable: true
+        accessible:
+          type: boolean
+          nullable: true
+        status:
+          type: string
+          enum:
+          - PENDING
+          - CONFIRMED
+          nullable: true
+        waived:
+          type: boolean
+          nullable: true
+        payment:
+          type: string
+          nullable: true
+        paid:
+          type: string
+          enum:
+          - PENDING
+          - SUCCESS
+          - FAILED
+          nullable: true
+        amount:
+          type: integer
+          description: Paise
+          nullable: true
+      required:
+      - name
+    Seat:
+      type: object
+      properties:
+        centre:
+          type: string
+        district:
+          type: string
+        shift:
+          type: integer
+          enum:
+          - 1
+          - 2
+          - 3
+        seat:
+          type: integer
+        ground:
+          type: boolean
+        ready:
+          type: boolean
+        revoked:
+          type: boolean
+    Change:
+      type: object
+      properties:
+        question:
+          type: integer
+          minimum: 1
+          maximum: 150
+        answer:
+          type: string
+        old:
+          type: string
+        key:
+          type: string
+        before:
+          type: number
+        after:
+          type: number
+        delta:
+          type: number
+      required:
+      - question
+      - answer
+      - old
+      - key
+      - before
+      - after
+      - delta
+    Score:
+      type: object
+      properties:
+        version:
+          type: integer
+        raw:
+          type: string
+        normalised:
+          type: string
+        wrong:
+          type: integer
+        changes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Change'
+        shift:
+          type: integer
+          enum:
+          - 1
+          - 2
+          - 3
+      required:
+      - version
+      - raw
+      - normalised
+      - wrong
+      - changes
+      - shift
+    Result:
+      type: object
+      properties:
+        released:
+          type: boolean
+        scores:
+          type: array
+          items:
+            $ref: '#/components/schemas/Score'
+          description: Only a released candidate view includes marks.
+        counts:
+          type: object
+          additionalProperties:
+            type: integer
+          description: Staff only. Absent states count as zero.
+        expected:
+          type: integer
+        versions:
+          type: array
+          items:
+            type: object
+            properties:
+              version:
+                type: integer
+              n:
+                type: integer
+            required:
+            - version
+            - n
+      required:
+      - released
+      - scores
+    State:
+      type: object
+      properties:
+        role:
+          type: string
+          enum:
+          - candidate
+          - scanner
+          - admin
+        id:
+          type: string
+        person:
+          $ref: '#/components/schemas/Person'
+        seat:
+          $ref: '#/components/schemas/Seat'
+        result:
+          $ref: '#/components/schemas/Result'
+        profiles:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              name:
+                type: string
+            required:
+            - id
+            - name
+      required:
+      - role
+      - id
+      - person
+      - seat
+      - result
+      - profiles
+    Action:
+      oneOf:
+      - type: object
+        properties:
+          action:
+            type: string
+            enum:
+            - apply
+          districts:
+            type: array
+            items:
+              type: string
+              enum:
+              - Hyderabad
+              - Medchal
+              - Sangareddy
+            minItems: 3
+            maxItems: 3
+            uniqueItems: true
+          accessible:
+            type: boolean
+        required:
+        - action
+        - districts
+        - accessible
+      - type: object
+        properties:
+          action:
+            type: string
+            enum:
+            - pay
+        required:
+        - action
+      - type: object
+        properties:
+          action:
+            type: string
+            enum:
+            - allocate
+            - card
+            - v1
+            - v2
+            - release
+        required:
+        - action
+      - type: object
+        properties:
+          action:
+            type: string
+            enum:
+            - pause
+            - resume
+            - replay
+        required:
+        - action
+    Manifest:
+      type: object
+      properties:
+        exam:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,80}$
+        candidate:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,80}$
+        batch:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,80}$
+        shift:
+          type: integer
+          enum:
+          - 1
+          - 2
+          - 3
+        digest:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        parts:
+          type: array
+          items:
+            type: string
+            pattern: ^[a-f0-9]{64}$
+          minItems: 1
+          maxItems: 32
+          description: Ordered SHA-256 hashes of individual parts
+      required:
+      - exam
+      - candidate
+      - batch
+      - shift
+      - digest
+      - parts
+    Receipt:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        state:
+          type: string
+          enum:
+          - UPLOADING
+          - QUEUED
+          - READY
+          - REVIEW
+        missing:
+          type: array
+          items:
+            type: integer
+            minimum: 0
+            maximum: 31
+      required:
+      - id
+      - state
+      - missing
+    Roster:
+      type: object
+      properties:
+        exam:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,80}$
+        people:
+          type: array
+          items:
+            type: object
+            properties:
+              candidate:
+                type: string
+                pattern: ^[a-zA-Z0-9_-]{1,80}$
+              shift:
+                type: integer
+                enum:
+                - 1
+                - 2
+                - 3
+            required:
+            - candidate
+            - shift
+          minItems: 1
+          description: Unique candidates. The first registration fixes membership and shift.
+      required:
+      - exam
+      - people
