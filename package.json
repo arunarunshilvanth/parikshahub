@@ -5,7 +5,9 @@
   "scripts": {
     "dev:applications": "tsx watch services/applications/src/server.ts",
     "typecheck": "tsc --noEmit",
-    "build": "tsc"
+    "build": "tsc",
+    "dev:logistics": "tsx watch services/logistics/src/server.ts",
+    "dev:results": "tsx watch services/results/src/server.ts"
   },
   "keywords": [],
   "author": "",
