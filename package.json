@@ -9,7 +9,7 @@
     "dev:logistics": "tsx watch services/logistics/src/server.ts",
     "dev:results": "tsx watch services/results/src/server.ts",
     "dev:gateway": "tsx watch services/gateway/src/server.ts",
-    "dev": "concurrently -n APPLICATIONS,LOGISTICS,RESULTS,GATEWAY,SEATS,CARDS,SCANS,SCORES -c green,blue,magenta,yellow npm:dev:applications npm:dev:logistics npm:dev:results npm:dev:gateway npm:seats:worker npm:cards:worker npm:scans:worker npm:scores:worker",
+    "dev": "concurrently -n APPLICATIONS,LOGISTICS,RESULTS,GATEWAY,SEATS,CARDS,SCANS,SCORES,WEB -c green,blue,magenta,yellow npm:dev:applications npm:dev:logistics npm:dev:results npm:dev:gateway npm:seats:worker npm:cards:worker npm:scans:worker npm:scores:worker npm:portal:start",
     "seats:check": "tsx services/logistics/allocation/check.ts",
     "seats:worker": "tsx services/logistics/allocation/start.ts",
     "seats:publish": "tsx services/applications/allocation/send.ts",
@@ -22,7 +22,10 @@
     "scans:check": "node --import tsx services/results/scans/check.ts",
     "scores:worker": "node --import tsx services/results/scoring/worker.ts",
     "scores:check": "node --import tsx services/results/scoring/check.ts",
-    "scores:report": "node --import tsx services/results/scoring/report.ts"
+    "scores:report": "node --import tsx services/results/scoring/report.ts",
+    "portal:keys": "node --env-file=.env portal/keys.mjs",
+    "portal:build": "npm --prefix portal run build",
+    "portal:start": "node --env-file=.env portal/server.mjs"
   },
   "keywords": [],
   "author": "",

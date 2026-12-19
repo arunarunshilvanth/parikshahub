@@ -1,3 +1,4 @@
+import { portalRoutes } from "../portal/routes.js";
 import express from "express";
 
 const app = express();
@@ -12,6 +13,8 @@ app.get("/health", (_req, res) => {
     status: "UP",
   });
 });
+
+app.use("/internal/portal", portalRoutes);
 
 app.listen(PORT, () => {
   console.log(`Logistics service running on port ${PORT}`);

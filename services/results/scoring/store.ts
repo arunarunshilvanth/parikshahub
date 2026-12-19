@@ -3,13 +3,13 @@ import {readFileSync} from "node:fs";
 import {db,type Sheet} from "../scans/data.js";
 import {load,grade,type Definition} from "./marks.js";
 const sql=(file:string)=>readFileSync("services/results/scoring/"+file+".sql","utf8");
-export const setup=()=>db.query(sql("schema"));
+export { schema as setup } from "../scans/data.js";
 export const topic="score-revisions-v1";
 export type Task={exam:string;version:1|2};
 export async function selectExam(input?:string):Promise<string>{
   const exam=input??process.env.SCORE_EXAM;
   if(exam) return exam;
-  const result=await db.query(`SELECT exam FROM results.sheet WHERE exam LIKE 'PH07-%'
+  const result=await db.query(`SELECT exam FROM results.sheet WHERE exam LIKE 'PH07-%' AND exam NOT LIKE 'PH07-WEB-%'
     GROUP BY exam HAVING count(*)=10 AND bool_and(state='READY')
     ORDER BY max(received_at) DESC LIMIT 1`);
   if(!result.rows[0]) throw Error("Run npm run scans:check first");

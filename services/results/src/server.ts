@@ -1,3 +1,4 @@
+import { portalRoutes } from "../portal/routes.js";
 import { scans } from "../scans/routes.js";
 import express from "express";
 
@@ -16,6 +17,10 @@ app.get("/health", (_req, res) => {
 
 app.use("/api/v1/scans", scans);
 
+app.use("/internal/portal", portalRoutes);
+
+import { schema as prepareResults } from "../scans/data.js";
+await prepareResults();
 app.listen(PORT, () => {
   console.log(`Results service running on port ${PORT}`);
 });

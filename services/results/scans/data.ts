@@ -4,7 +4,24 @@ import {createHash} from "node:crypto";
 import {readFileSync} from "node:fs";
 
 export const db=new Pool({connectionString:process.env.RESULTS_DATABASE_URL ?? process.env.DATABASE_URL});
-export const schema=()=>db.query(readFileSync("services/results/scans/schema.sql","utf8"));
+// All Results processes acquire the same database lock before creating tables.
+export async function schema() {
+  const client = await db.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("SELECT pg_advisory_xact_lock(709, 8)");
+    for (const area of ["scans", "scoring"]) {
+      const sql = readFileSync("services/results/" + area + "/schema.sql", "utf8");
+      await client.query(sql);
+    }
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
 export const hash=(bytes:Uint8Array)=>createHash("sha256").update(bytes).digest("hex");
 export const connection={host:process.env.REDIS_HOST??"127.0.0.1",port:Number(process.env.REDIS_PORT??6381)};
 export const topic="scan-ingestion-v1";
