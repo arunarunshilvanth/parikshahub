@@ -1,0 +1,116 @@
+name: phreview
+x-node: &node
+  image: phreview-node:local
+  pull_policy: never
+  init: true
+  environment: &settings
+    DATABASE_URL: postgresql://hub:review-local-only@postgres:5432/parikshahub
+    REDIS_HOST: redis
+    REDIS_PORT: "6379"
+    PH_STORAGE_URL: http://minio:9000
+    PH_STORAGE_USER: phreview
+    PH_STORAGE_PASSWORD: review-local-objects
+    CARD_VERIFY_BASE: http://127.0.0.1:5006
+    PORTAL_DEMO_ID: 10000000-0000-4000-8000-000000000001
+    PH_LATE_MS: ${PH_REVIEW_LATE_MS:-3000}
+  volumes:
+    - keys:/run/ph:ro
+  depends_on:
+    prepare:
+      condition: service_completed_successfully
+  restart: on-failure:3
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: parikshahub
+      POSTGRES_USER: hub
+      POSTGRES_PASSWORD: review-local-only
+    volumes: ["records:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD","pg_isready","-h","127.0.0.1","-U","hub","-d","parikshahub"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+  redis:
+    image: redis:7
+    command: ["redis-server","--appendonly","yes","--maxmemory-policy","noeviction"]
+    volumes: ["jobs:/data"]
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+  minio:
+    image: ghcr.io/coollabsio/minio:RELEASE.2025-10-15T17-29-55Z@sha256:69b55a1c1c5dc285ce04db96689f5b2102317fc77a50680a1874ca6efd1c87f9
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: phreview
+      MINIO_ROOT_PASSWORD: review-local-objects
+    volumes: ["objects:/data"]
+  prepare:
+    pull_policy: build
+    image: phreview-node:local
+    build:
+      context: .
+      dockerfile: review/Dockerfile
+    environment: *settings
+    volumes: ["keys:/run/ph"]
+    command: ["node","--import","tsx","review/init.mjs"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      minio: {condition: service_started}
+  applications:
+    <<: *node
+    command: ["node","--env-file=.env","--import","tsx","services/applications/src/server.ts"]
+  logistics:
+    <<: *node
+    command: ["node","--env-file=.env","--import","tsx","services/logistics/src/server.ts"]
+  results:
+    <<: *node
+    command: ["node","--env-file=.env","--import","tsx","services/results/src/server.ts"]
+  gateway:
+    <<: *node
+    command: ["node","--env-file=.env","--import","tsx","checks/gateway.mjs"]
+    volumes: ["keys:/run/ph:ro","reports:/app/checks/local"]
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://gateway:5004/health').then(r=>process.exit(r.ok?0:1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+  seats:
+    <<: *node
+    command: ["node","--env-file=.env","--import","tsx","services/logistics/allocation/start.ts"]
+  cards:
+    <<: *node
+    command: ["node","--env-file=.env","--import","tsx","review/cards.mjs"]
+  verify:
+    <<: *node
+    command: ["node","--env-file=.env","--import","tsx","review/verify.mjs"]
+    ports: ["127.0.0.1:5006:5005"]
+  scans:
+    <<: *node
+    command: ["node","--env-file=.env","--import","tsx","services/results/scans/worker.ts"]
+  scores:
+    <<: *node
+    command: ["node","--env-file=.env","--import","tsx","services/results/scoring/worker.ts"]
+  web:
+    <<: *node
+    command: ["node","--env-file=.env","portal/server.mjs"]
+    volumes: ["keys:/run/ph:ro","reports:/app/checks/local","accounts:/app/.portal-accounts"]
+    ports: ["127.0.0.1:5174:5173"]
+    healthcheck:
+      test: ["CMD","node","review/smoke.mjs"]
+      start_period: 25s
+      interval: 15s
+      timeout: 12s
+      retries: 10
+volumes:
+  records:
+  jobs:
+  objects:
+  keys:
+  accounts:
+  reports:

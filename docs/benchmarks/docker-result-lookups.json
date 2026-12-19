@@ -1,0 +1,49 @@
+{
+  "at": "2026-12-19T19:03:20.884Z",
+  "seed": 2026,
+  "node": "v24.24.0",
+  "cores": 16,
+  "workload": "Local Results HTTP, 10 synthetic candidates, two published revisions, success latency",
+  "results": [
+    {
+      "concurrency": 1,
+      "seconds": 5,
+      "requests": 1284,
+      "failed": 0,
+      "okPerSec": 256.7,
+      "p50ms": 3.74,
+      "p95ms": 5.91,
+      "p99ms": 7.75
+    },
+    {
+      "concurrency": 5,
+      "seconds": 5,
+      "requests": 3676,
+      "failed": 0,
+      "okPerSec": 734.56,
+      "p50ms": 6.05,
+      "p95ms": 11.5,
+      "p99ms": 17.05
+    },
+    {
+      "concurrency": 15,
+      "seconds": 5.01,
+      "requests": 5512,
+      "failed": 0,
+      "okPerSec": 1100.76,
+      "p50ms": 11.82,
+      "p95ms": 23.92,
+      "p99ms": 41.44
+    },
+    {
+      "concurrency": 30,
+      "seconds": 5.01,
+      "requests": 6525,
+      "failed": 0,
+      "okPerSec": 1301.27,
+      "p50ms": 21.45,
+      "p95ms": 33.49,
+      "p99ms": 41.04
+    }
+  ]
+}
