@@ -9,7 +9,7 @@
     "dev:logistics": "tsx watch services/logistics/src/server.ts",
     "dev:results": "tsx watch services/results/src/server.ts",
     "dev:gateway": "tsx watch services/gateway/src/server.ts",
-    "dev": "concurrently -n APPLICATIONS,LOGISTICS,RESULTS,GATEWAY,SEATS,CARDS,SCANS -c green,blue,magenta,yellow npm:dev:applications npm:dev:logistics npm:dev:results npm:dev:gateway npm:seats:worker npm:cards:worker npm:scans:worker",
+    "dev": "concurrently -n APPLICATIONS,LOGISTICS,RESULTS,GATEWAY,SEATS,CARDS,SCANS,SCORES -c green,blue,magenta,yellow npm:dev:applications npm:dev:logistics npm:dev:results npm:dev:gateway npm:seats:worker npm:cards:worker npm:scans:worker npm:scores:worker",
     "seats:check": "tsx services/logistics/allocation/check.ts",
     "seats:worker": "tsx services/logistics/allocation/start.ts",
     "seats:publish": "tsx services/applications/allocation/send.ts",
@@ -19,7 +19,10 @@
     "cards:worker": "node --import tsx services/logistics/cards/start.ts",
     "cards:issue": "node --import tsx services/logistics/cards/issue.ts",
     "scans:worker": "node --import tsx services/results/scans/worker.ts",
-    "scans:check": "node --import tsx services/results/scans/check.ts"
+    "scans:check": "node --import tsx services/results/scans/check.ts",
+    "scores:worker": "node --import tsx services/results/scoring/worker.ts",
+    "scores:check": "node --import tsx services/results/scoring/check.ts",
+    "scores:report": "node --import tsx services/results/scoring/report.ts"
   },
   "keywords": [],
   "author": "",
