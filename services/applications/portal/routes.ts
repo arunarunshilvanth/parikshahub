@@ -4,6 +4,9 @@ import { Pool } from "pg";
 import { publish } from "../allocation/publish.js";
 import { randomUUID } from "node:crypto";
 const db = new Pool({ connectionString: process.env.DATABASE_URL });
+db.on("error", (error: Error) => {
+  console.error("Idle PostgreSQL connection closed", error.message);
+});
 export const portalRoutes = Router();
 portalRoutes.use((req, res, next) => {
   if (

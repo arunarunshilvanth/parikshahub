@@ -10,6 +10,9 @@ const PORT = Number(process.env.GATEWAY_PORT ?? 5004);
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
 });
+pool.on("error", (error: Error) => {
+  console.error("Idle PostgreSQL connection closed", error.message);
+});
 
 const callbackUrl =
   process.env.CALLBACK_URL ??

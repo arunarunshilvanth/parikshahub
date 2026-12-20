@@ -117,10 +117,15 @@ paymentRouter.post("/:id/submit", async (req, res) => {
     }
 
     const result = await response.json();
+    // Read the latest status after the gateway callback.
+    const current = await prisma.payment.findUniqueOrThrow({
+      where: { id: payment.id },
+      select: { status: true },
+    });
 
     return res.status(200).json({
       paymentId: payment.id,
-      status: payment.status,
+      status: current.status,
       gateway: result,
     });
   } catch (error) {

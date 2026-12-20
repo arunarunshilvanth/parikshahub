@@ -5,6 +5,9 @@ import { Queue } from "bullmq";
 // Applications owns this read. Logistics receives only the frozen exam roster.
 export async function publish(exam: string) {
   const source = new Pool({connectionString: process.env.DATABASE_URL});
+  source.on("error", (error: Error) => {
+    console.error("Idle PostgreSQL connection closed", error.message);
+  });
   const queue = new Queue("logistics-allocate-v1", { connection: {
     host: process.env.REDIS_HOST ?? "127.0.0.1",
     port: Number(process.env.REDIS_PORT ?? 6381)

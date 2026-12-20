@@ -3,6 +3,9 @@ import { readFileSync } from "node:fs";
 import { plan, districts, type Seat, type Snapshot } from "./plan.js";
 
 export const db = new Pool({ connectionString: process.env.LOGISTICS_DATABASE_URL ?? process.env.DATABASE_URL });
+db.on("error", (error: Error) => {
+  console.error("Idle PostgreSQL connection closed", error.message);
+});
 export async function setup() {
   await db.query(readFileSync("services/logistics/allocation/schema.sql", "utf8"));
 }

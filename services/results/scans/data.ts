@@ -4,6 +4,9 @@ import {createHash} from "node:crypto";
 import {readFileSync} from "node:fs";
 
 export const db=new Pool({connectionString:process.env.RESULTS_DATABASE_URL ?? process.env.DATABASE_URL});
+db.on("error", (error: Error) => {
+  console.error("Idle PostgreSQL connection closed", error.message);
+});
 // All Results processes acquire the same database lock before creating tables.
 export async function schema() {
   const client = await db.connect();

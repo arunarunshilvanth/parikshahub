@@ -153,8 +153,7 @@ function Login({ run, busy }) {
               />
             </label>
             <p className="hint">
-              For a demo key, run <code>npm run portal:keys</code> in Terminal
-              2.
+              For demo keys, use the login command in the README for your Docker setup.
             </p>
           </>
         ) : (
