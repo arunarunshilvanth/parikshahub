@@ -21,6 +21,6 @@ app.use("/internal/portal", portalRoutes);
 
 import { schema as prepareResults } from "../scans/data.js";
 await prepareResults();
-app.listen(PORT, () => {
+app.listen(PORT, "127.0.0.1", () => {
   console.log(`Results service running on port ${PORT}`);
 });
