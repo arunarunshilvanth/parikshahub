@@ -1,3 +1,4 @@
+import {onShutdown} from "../../../demo/shutdown.js";
 import "dotenv/config";
 import {Queue,Worker} from "bullmq";
 import {connection,db,find,hash,partKey,finalKey,schema,topic} from "./data.js";
@@ -53,7 +54,7 @@ async function main(){
   }
   const timer=setInterval(publish,750);
   console.log("Scan worker ready");
-  async function close(){ clearInterval(timer); await worker.close(); await queue.close(); await db.end(); }
-  process.once("SIGINT",close); process.once("SIGTERM",close);
+  async function close(){ clearInterval(timer); await worker.close(); await queue.close();  }
+  onShutdown(db,close);
 }
 main().catch(e=>{console.error(e);process.exit(1);});
