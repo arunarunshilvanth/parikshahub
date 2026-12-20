@@ -76,7 +76,7 @@ Numbers in the runner column are arguments to `npm run scenario --` in the web c
 
 | # | Status | Runner | Evidence or gap |
 |---|---|---|---|
-| 1 | Partial timing proof | 1 | Timeout, PROCESSED then DUPLICATE after about 3 seconds, one ₹500 charge. Full hour pending verification. |
+| 1 | Verified in local testing | 1 | Timeout, PROCESSED then DUPLICATE after about 3 seconds, one ₹500 charge. An isolated Docker retest with the corrected gateway timer also passed. The duplicate callback arrived after 3,600,005 ms and was classified as DUPLICATE. Exactly one INR 500 charge was recorded. |
 | 2 | Pass at reduced scale | 2 | 36 distinct assignments across three centres and shifts. Concurrent replay reused allocation. 37 applicants left zero partial assignments. 100 seeded sequences of 40 planner actions. |
 | 3 | Missing | — | Centre cancellation, selective reassignment, reissue and notification. |
 | 4 | Pass at reduced scale | 4 | Killed the worker at five PDFs and four ready rows. Recovered ten readable cards with no duplicates or omissions. Rerun queued zero. Withdrawn test token INVALID. |
