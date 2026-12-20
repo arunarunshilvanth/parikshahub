@@ -1,0 +1,24 @@
+# Optional persistent storage for the hosted assessment only.
+services:
+  - type: web
+    name: parikshahub-arun
+    runtime: docker
+    repo: https://github.com/arunarunshilvanth/parikshahub
+    branch: render-demo
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    region: singapore
+    plan: free
+    autoDeployTrigger: off
+    healthCheckPath: /healthz
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: parikshahub-practice
+          property: connectionString
+databases:
+  - name: parikshahub-practice
+    plan: free
+    region: singapore
+    postgresMajorVersion: "17"
+    ipAllowList: []
