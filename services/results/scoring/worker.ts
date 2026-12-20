@@ -1,3 +1,4 @@
+import {onShutdown} from "../../../demo/shutdown.js";
 import "dotenv/config";
 import {Worker} from "bullmq";
 import {db,connection} from "../scans/data.js";
@@ -9,8 +10,7 @@ async function main(){
   worker.on("completed",(job,status)=>console.log(job.id,job.data.exam,"key",job.data.version,status));
   worker.on("error",e=>console.error(e.message));
   worker.on("failed",(job,e)=>console.error(job?.id,e.message));
-  async function stop(){await worker.close();await db.end();}
-  process.once("SIGINT",stop);
-  process.once("SIGTERM",stop);
+  async function stop(){await worker.close();}
+  onShutdown(db,stop);
 }
 main().catch(e=>{console.error(e);process.exit(1);});
