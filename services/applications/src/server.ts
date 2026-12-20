@@ -34,6 +34,6 @@ app.get("/health", (_req, res) => {
 
 app.use("/internal/portal", portalRoutes);
 
-app.listen(PORT, () => {
+app.listen(PORT, "127.0.0.1", () => {
   console.log(`Applications service running on port ${PORT}`);
 });
