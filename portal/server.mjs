@@ -1,10 +1,16 @@
 import express from "express";
-import { randomBytes } from "node:crypto";
+import { randomBytes, createHash } from "node:crypto";
+import {Pool} from "pg";
 import {valid} from "../services/logistics/cards/core.ts";
 const app=express(), sessions=new Map();
 const internal=process.env.PORTAL_INTERNAL;
 const random=()=>randomBytes(24).toString("hex");
-let started=0, writes=0;
+const db=new Pool({connectionString:process.env.DATABASE_URL,max:3});
+db.on("error",()=>console.error("Portal database connection closed"));
+const digest=key=>createHash("sha256").update(key).digest("hex");
+const profiles=async()=> (await db.query('SELECT c.id,c.name FROM "Candidate" c JOIN portal_accounts a ON a.candidate=c.id WHERE NOT a.practice ORDER BY c."createdAt" DESC')).rows;
+const roles=["candidate","scanner","admin"];
+let writes=0;
 setInterval(()=>{
   writes=0;
   for(const [key,user] of sessions) if(user.expires<Date.now()) sessions.delete(key);
@@ -42,10 +48,10 @@ const apps = (p, b) => api(5001, "/internal/portal/" + p, b);
 const logistics = (p, b, pdf) => api(5002, "/internal/portal/" + p, b, pdf);
 const results = (p, b) => api(5003, "/internal/portal/" + p, b);
 const sid = (req) => req.headers.cookie?.match(/(?:^|; *)ph=([a-f0-9]+)/)?.[1];
-function signIn(req, res, role, id) {
+function signIn(req, res, role, id, staff=false) {
   sessions.delete(sid(req));
   const token = random();
-  sessions.set(token, { role, id, expires: Date.now() + 8 * 3600000 });
+  sessions.set(token, { role, id, staff, expires: Date.now() + 8 * 3600000 });
   res.cookie("ph", token, {
     sameSite: "strict",
     secure: true, httpOnly: true,
@@ -62,10 +68,34 @@ app.use("/api", (req,res,next)=>{
   if(req.method==="POST" && ++writes>240) return res.status(429).json({error:"Demo busy. Retry in a minute."});
   next();
 });
-app.post("/api/start",async(req,res)=>{
-  if(++started>300) return res.status(429).json({error:"Demo at capacity. Please try later."});
-  const {candidate}=await api(5001,"/api/v1/candidates",{name:"Demo Candidate",email:random()+"@example.invalid"});
-  signIn(req,res,"candidate",candidate.id);
+async function register(req,res,practice){
+  const name=practice?"Practice Candidate":req.body.name?.trim?.();
+  const email=practice?random()+"@example.invalid":req.body.email?.trim?.().toLowerCase();
+  if(!name || !/^[a-zA-Z .'-]{2,60}$/.test(name)) fail("Use a fictional name with Latin letters.");
+  if(!email || email.length>254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail("Enter a valid test email.");
+  const key=random(), scanner=practice?random():null, admin=practice?random():null;
+  const result=await db.query(`WITH c AS (
+    INSERT INTO "Candidate"(id,name,email) SELECT gen_random_uuid()::text,$1,$2
+    WHERE (SELECT count(*) FROM portal_accounts)<500
+    ON CONFLICT(email) DO NOTHING RETURNING id)
+    INSERT INTO portal_accounts(candidate,practice,candidate_hash,scanner_hash,admin_hash)
+    SELECT id,$3,$4,$5,$6 FROM c RETURNING candidate`,
+    [name,email,practice,digest(key),scanner&&digest(scanner),admin&&digest(admin)]);
+  if(!result.rowCount) fail("Email already registered or practice capacity reached.",409);
+  signIn(req,res,"candidate",result.rows[0].candidate);
+  res.json({key,scanner,admin});
+}
+app.post("/api/register",(req,res)=>register(req,res,false));
+app.post("/api/practice",(req,res)=>register(req,res,true));
+app.post("/api/login",async(req,res)=>{
+  const {role,key}=req.body;
+  if(!roles.includes(role)||typeof key!=="string"||!key.trim()) fail("Check your role and access key.",401);
+  const value=key.trim();
+  const staff=role!=="candidate" && value===process.env["PORTAL_"+role.toUpperCase()];
+  const id=staff?(await profiles())[0]?.id:(await db.query(
+    "SELECT candidate FROM portal_accounts WHERE "+role+"_hash=$1",[digest(value)])).rows[0]?.candidate;
+  if(!id) fail(staff?"Register a candidate before signing in as staff.":"Check your role and access key.",401);
+  signIn(req,res,role,id,staff);
   res.json({ok:true});
 });
 app.use("/api", (req, res, next) => {
@@ -80,9 +110,10 @@ app.post("/api/logout", (req, res) => {
   res.clearCookie("ph");
   res.json({ ok: true });
 });
-app.post("/api/role",(req,res)=>{
-  if(!["candidate","scanner","admin"].includes(req.body.role)) fail("Invalid role");
-  res.locals.user.role=req.body.role;
+app.post("/api/select", async (req,res)=>{
+  const user=res.locals.user;
+  if(!user.staff || !(await profiles()).some(p=>p.id===req.body.id)) fail("Access denied",403);
+  user.id=req.body.id;
   res.json({ok:true});
 });
 async function state({ role, id }) {
@@ -103,7 +134,7 @@ app.get("/api/state", async (_req, res) => {
     person,
     seat,
     result,
-    profiles: [{id:user.id,name:person.name}],
+    profiles: user.staff ? await profiles() : user.role==="candidate" ? [] : [{id:user.id,name:person.name}],
   });
 });
 app.get("/api/ticket", async (_req, res) => {
