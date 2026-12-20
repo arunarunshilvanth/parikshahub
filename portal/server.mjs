@@ -1,27 +1,24 @@
 import express from "express";
-import { randomBytes, createHash } from "node:crypto";
-import {
-  mkdirSync,
-  writeFileSync,
-  existsSync,
-  readFileSync,
-  readdirSync,
-} from "node:fs";
-const app = express(),
-  sessions = new Map();
-const internal = process.env.PORTAL_INTERNAL;
-if (!internal) throw Error("Run portal/setup.mjs first");
-const accounts = ".portal-accounts/";
-mkdirSync(accounts, { recursive: true });
-const digest = (key) => createHash("sha256").update(key).digest("hex");
-const random = () => randomBytes(24).toString("hex");
-const demo = process.env.PORTAL_DEMO_ID;
-const names = () => [
-  ...(demo ? [{ name: "Existing candidate", id: demo }] : []),
-  ...readdirSync(accounts)
-    .filter((x) => /^[0-9a-f]{64}$/.test(x))
-    .map((x) => JSON.parse(readFileSync(accounts + x, "utf8"))),
-];
+import { randomBytes } from "node:crypto";
+import {valid} from "../services/logistics/cards/core.ts";
+const app=express(), sessions=new Map();
+const internal=process.env.PORTAL_INTERNAL;
+const random=()=>randomBytes(24).toString("hex");
+let started=0, writes=0;
+setInterval(()=>{
+  writes=0;
+  for(const [key,user] of sessions) if(user.expires<Date.now()) sessions.delete(key);
+},60000).unref();
+app.disable("x-powered-by");
+app.get("/healthz",async (_req,res)=>{
+  const ready=await Promise.all([5001,5002,5003,5004].map(port=>fetch("http://127.0.0.1:"+port+"/health",{signal:AbortSignal.timeout(3000)}).then(r=>r.ok).catch(()=>false)));
+  res.sendStatus(ready.every(Boolean)?200:503);
+});
+app.get("/verify/:token",async(req,res)=>{
+  const token=req.params.token;
+  const ok=/^[a-f0-9-]{36}$/i.test(token) && await valid(token);
+  res.set("Cache-Control","no-store").json({status:ok?"VALID":"INVALID"});
+});
 function fail(message, code = 400) {
   throw Object.assign(new Error(message), { code });
 }
@@ -51,7 +48,7 @@ function signIn(req, res, role, id) {
   sessions.set(token, { role, id, expires: Date.now() + 8 * 3600000 });
   res.cookie("ph", token, {
     sameSite: "strict",
-    httpOnly: true,
+    secure: true, httpOnly: true,
     maxAge: 8 * 3600000,
   });
 }
@@ -61,38 +58,15 @@ app.use("/api", express.json({ limit: "8kb" }), (req, res, next) => {
     return res.sendStatus(403);
   next();
 });
-app.post("/api/login", (req, res) => {
-  const { role, key } = req.body;
-  if (
-    !["candidate", "admin", "scanner"].includes(role) ||
-    typeof key !== "string" ||
-    !key
-  )
-    fail("Enter your role key.", 401);
-  let id = demo;
-  if (key !== process.env["PORTAL_" + role.toUpperCase()]) {
-    const file = accounts + digest(key);
-    if (role !== "candidate" || !existsSync(file))
-      fail("Check your role and access key.", 401);
-    id = JSON.parse(readFileSync(file, "utf8")).id;
-  }
-  if (!id) fail("Configure your demo candidate.");
-  signIn(req, res, role, id);
-  res.json({ ok: true });
+app.use("/api", (req,res,next)=>{
+  if(req.method==="POST" && ++writes>240) return res.status(429).json({error:"Demo busy. Retry in a minute."});
+  next();
 });
-app.post("/api/register", async (req, res) => {
-  const { name, email } = req.body;
-  if (typeof name !== "string" || !/^[a-zA-Z .'-]{2,60}$/.test(name.trim()))
-    fail("Use a demo name with Latin letters.");
-  const { candidate } = await api(5001, "/api/v1/candidates", { name, email });
-  const key = random();
-  writeFileSync(
-    accounts + digest(key),
-    JSON.stringify({ id: candidate.id, name: candidate.name }),
-    { flag: "wx", mode: 0o600 },
-  );
-  signIn(req, res, "candidate", candidate.id);
-  res.json({ key });
+app.post("/api/start",async(req,res)=>{
+  if(++started>300) return res.status(429).json({error:"Demo at capacity. Please try later."});
+  const {candidate}=await api(5001,"/api/v1/candidates",{name:"Demo Candidate",email:random()+"@example.invalid"});
+  signIn(req,res,"candidate",candidate.id);
+  res.json({ok:true});
 });
 app.use("/api", (req, res, next) => {
   const session = sessions.get(sid(req));
@@ -106,12 +80,10 @@ app.post("/api/logout", (req, res) => {
   res.clearCookie("ph");
   res.json({ ok: true });
 });
-app.post("/api/select", (req, res) => {
-  const user = res.locals.user;
-  if (user.role === "candidate" || !names().some((p) => p.id === req.body.id))
-    fail("Access denied", 403);
-  user.id = req.body.id;
-  res.json({ ok: true });
+app.post("/api/role",(req,res)=>{
+  if(!["candidate","scanner","admin"].includes(req.body.role)) fail("Invalid role");
+  res.locals.user.role=req.body.role;
+  res.json({ok:true});
 });
 async function state({ role, id }) {
   const person = await apps(id);
@@ -131,7 +103,7 @@ app.get("/api/state", async (_req, res) => {
     person,
     seat,
     result,
-    profiles: user.role === "candidate" ? [] : names(),
+    profiles: [{id:user.id,name:person.name}],
   });
 });
 app.get("/api/ticket", async (_req, res) => {
@@ -218,11 +190,11 @@ app.use((error, _req, res, _next) => {
     .json({
       error:
         code === 503
-          ? "A service is unavailable. Check Terminal 1 and refresh."
+          ? "A service is unavailable. Please refresh."
           : error.message,
     });
 });
 app.use(express.static("portal/dist"));
-app.listen(5173, "127.0.0.1", () =>
-  console.log("Portal http://127.0.0.1:5173"),
+app.listen(Number(process.env.WEB_PORT), "0.0.0.0", () =>
+  console.log("Public demo ready"),
 );
