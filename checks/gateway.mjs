@@ -13,11 +13,13 @@ globalThis.fetch=async (url,options)=>{
   if(!r.ok || typeof options?.body!=="string" || !["localhost","127.0.0.1"].includes(new URL(url).hostname)) return r;
   const first=await r.clone().json().catch(()=>null);
   if(first?.result==="PROCESSED"){
-    const body=options.body, time=Date.now();
+    const body=options.body, time=performance.now();
     // Replay the same simulator notification. Never persist headers, names or secrets.
     void (async()=>{
-      await wait(delay);
-      const elapsed=Date.now()-time;
+      do {
+        await wait(Math.max(1, Math.ceil(delay - (performance.now() - time))));
+      } while (performance.now() - time < delay);
+      const elapsed=Math.floor(performance.now()-time);
       const copy=await send(url,{...options,signal:AbortSignal.timeout(10000)});
       const second=await copy.json();
       const identifiers=[...body.matchAll(/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}/ig)]
