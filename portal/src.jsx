@@ -497,6 +497,12 @@ function App() {
     [busy, lock] = useState(false),
     [msg, tell] = useState(""),
     [code, save] = useState("");
+  const notice = typeof msg === "string"
+    ? msg
+    : data?.person?.paid === "PENDING"
+      ? msg.payment
+      : "";
+
   async function refresh() {
     try {
       set(await api("state"));
@@ -523,7 +529,11 @@ function App() {
         save("");
         set(null);
       } else await refresh();
-      if (response.message) tell(response.message);
+      if (response.message) {
+        tell(params.action === "pay"
+          ? { payment: response.message }
+          : response.message);
+      }
     } catch (e) {
       tell(e.message);
     } finally {
@@ -552,9 +562,9 @@ function App() {
           <span>Saptagiri State Recruitment Board</span>
         )}
       </header>
-      {msg && (
+      {notice && (
         <aside role="status">
-          {msg}
+          {notice}
           <button onClick={() => tell("")}>Dismiss</button>
         </aside>
       )}
