@@ -97,6 +97,8 @@ function Campus() {
   );
 }
 function Login({ run, busy }) {
+  const [role, set] = useState("candidate"),
+    [register, mode] = useState(false);
   return (
     <main className="welcome">
       <div className="art">
@@ -112,13 +114,75 @@ function Login({ run, busy }) {
         </p>
         <Campus />
       </div>
-      <section className="login">
-        <small>INTERACTIVE DEMO • FICTIONAL DATA</small>
-        <h2>Try a practice exam</h2>
-        <p>Start as a candidate. Submit an application and simulate the fee payment. Switch to Admin for a seat and ticket, then Scan hub for uploads. Return to Admin to score and release the results.</p>
-        <button className="primary" disabled={busy} onClick={()=>run("start")}>Start demo <ArrowRight/></button>
-        <p>Each session is private to this browser. Data resets on server restart. No real payments.</p>
-      </section>
+      <form
+        className="login"
+        onSubmit={(e) => {
+          e.preventDefault();
+          run(register ? "register" : "login", {
+            role,
+            ...Object.fromEntries(new FormData(e.currentTarget)),
+          });
+        }}
+      >
+        <small>PORTAL ACCESS · PRACTICE EXAM</small>
+        <h2>{register ? "Create a profile" : "Welcome back"}</h2>
+        {!register ? (
+          <>
+            <div className="tabs">
+              {Object.entries(roles).map(([id, [label, Icon]]) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={role === id}
+                  onClick={() => set(id)}
+                >
+                  <Icon size={19} />
+                  {label}
+                </button>
+              ))}
+            </div>
+            <label>
+              {roles[role][0]} access key
+              <input
+                key={role}
+                name="key"
+                type="password"
+                placeholder="Enter your private key"
+                required
+                autoComplete="current-password"
+              />
+            </label>
+            <p className="hint">
+              {role==="candidate"?"Use the key saved at registration.":"Use your assigned staff key or the matching key from a reviewer session."}
+            </p>
+          </>
+        ) : (
+          <>
+            <p>Use a fictional name and test email. Payments are simulated. Save your access key after registration.</p>
+            <label>
+              Name
+              <input name="name" required placeholder="Use a fictional name" />
+            </label>
+            <label>
+              Email
+              <input
+                name="email"
+                required
+                type="email"
+                placeholder="demo@example.com"
+              />
+            </label>
+          </>
+        )}
+        <button disabled={busy} className="primary">
+          {register ? "Create candidate profile" : "Sign in"}
+          <ArrowRight size={18} />
+        </button>
+        <button type="button" className="link" onClick={() => mode(!register)}>
+          {register ? "Back to sign in" : "New candidate? Register here"}
+        </button>
+        {!register && <button className="link" type="button" disabled={busy} onClick={()=>run("practice")}>Reviewer access · Create isolated practice exam</button>}
+      </form>
     </main>
   );
 }
@@ -462,7 +526,7 @@ function App() {
     tell("");
     try {
       const response = await api(action, params);
-      if (response.key) save(response.key);
+      if (response.key) save(response);
       if (action === "logout") {
         save("");
         set(null);
@@ -493,16 +557,13 @@ function App() {
               <RefreshCw size={17} />
             </button>
             <button onClick={() => run("logout")}>
-              <LogOut size={16} /> End demo
+              <LogOut size={16} /> Sign out
             </button>
           </div>
         ) : (
           <span>Saptagiri State Recruitment Board</span>
         )}
       </header>
-      {data && <div style={{display:"flex",justifyContent:"center",gap:10,flexWrap:"wrap",padding:12}}>
-        {Object.entries(roles).map(([role,[label]])=><button key={role} style={{padding:"10px 16px",borderRadius:8,background:data.role===role?"#09695e":"#e1eeeb",color:data.role===role?"white":"#154442"}} disabled={busy||role===data.role} onClick={()=>run("role",{role})}>{label}</button>)}
-      </div>}
       {notice && (
         <aside role="status">
           {notice}
@@ -511,7 +572,11 @@ function App() {
       )}
       {code && (
         <aside>
-          Save your private login key before signing out <code>{code}</code>
+          <div style={{overflowWrap:"anywhere"}}>Save these private keys before leaving this page.
+            <div>Candidate <code>{code.key}</code></div>
+            {code.admin && <><div>Scan hub <code>{code.scanner}</code></div><div>Admin <code>{code.admin}</code></div>
+            Sign out and use each key with its matching role. These keys work only for this practice exam.</>}
+          </div>
           <button onClick={() => save("")}>Saved</button>
         </aside>
       )}
@@ -521,7 +586,7 @@ function App() {
         <Login run={run} busy={busy} />
       )}
       <footer>
-        ParikshaHub · Temporary demo · Fictional recruitment board
+        ParikshaHub · Practice environment · Fictional recruitment board
       </footer>
     </>
   );
