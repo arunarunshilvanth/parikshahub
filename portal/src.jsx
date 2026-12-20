@@ -97,8 +97,6 @@ function Campus() {
   );
 }
 function Login({ run, busy }) {
-  const [role, set] = useState("candidate"),
-    [register, mode] = useState(false);
   return (
     <main className="welcome">
       <div className="art">
@@ -114,73 +112,13 @@ function Login({ run, busy }) {
         </p>
         <Campus />
       </div>
-      <form
-        className="login"
-        onSubmit={(e) => {
-          e.preventDefault();
-          run(register ? "register" : "login", {
-            role,
-            ...Object.fromEntries(new FormData(e.currentTarget)),
-          });
-        }}
-      >
-        <small>PORTAL ACCESS · LOCAL DEMO</small>
-        <h2>{register ? "Create a profile" : "Welcome back"}</h2>
-        {!register ? (
-          <>
-            <div className="tabs">
-              {Object.entries(roles).map(([id, [label, Icon]]) => (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={role === id}
-                  onClick={() => set(id)}
-                >
-                  <Icon size={19} />
-                  {label}
-                </button>
-              ))}
-            </div>
-            <label>
-              {roles[role][0]} access key
-              <input
-                key={role}
-                name="key"
-                type="password"
-                placeholder="Enter your private key"
-                required
-                autoComplete="current-password"
-              />
-            </label>
-            <p className="hint">
-              For demo keys, use the login command in the README for your Docker setup.
-            </p>
-          </>
-        ) : (
-          <>
-            <label>
-              Name
-              <input name="name" required placeholder="Use a fictional name" />
-            </label>
-            <label>
-              Email
-              <input
-                name="email"
-                required
-                type="email"
-                placeholder="demo@example.com"
-              />
-            </label>
-          </>
-        )}
-        <button disabled={busy} className="primary">
-          {register ? "Create candidate profile" : "Sign in"}
-          <ArrowRight size={18} />
-        </button>
-        <button type="button" className="link" onClick={() => mode(!register)}>
-          {register ? "Back to sign in" : "New candidate? Register here"}
-        </button>
-      </form>
+      <section className="login">
+        <small>INTERACTIVE DEMO • FICTIONAL DATA</small>
+        <h2>Try a practice exam</h2>
+        <p>Start as a candidate. Submit an application and simulate the fee payment. Switch to Admin for a seat and ticket, then Scan hub for uploads. Return to Admin to score and release the results.</p>
+        <button className="primary" disabled={busy} onClick={()=>run("start")}>Start demo <ArrowRight/></button>
+        <p>Each session is private to this browser. Data resets on server restart. No real payments.</p>
+      </section>
     </main>
   );
 }
@@ -555,13 +493,16 @@ function App() {
               <RefreshCw size={17} />
             </button>
             <button onClick={() => run("logout")}>
-              <LogOut size={16} /> Sign out
+              <LogOut size={16} /> End demo
             </button>
           </div>
         ) : (
           <span>Saptagiri State Recruitment Board</span>
         )}
       </header>
+      {data && <div style={{display:"flex",justifyContent:"center",gap:10,flexWrap:"wrap",padding:12}}>
+        {Object.entries(roles).map(([role,[label]])=><button key={role} style={{padding:"10px 16px",borderRadius:8,background:data.role===role?"#09695e":"#e1eeeb",color:data.role===role?"white":"#154442"}} disabled={busy||role===data.role} onClick={()=>run("role",{role})}>{label}</button>)}
+      </div>}
       {notice && (
         <aside role="status">
           {notice}
@@ -580,7 +521,7 @@ function App() {
         <Login run={run} busy={busy} />
       )}
       <footer>
-        ParikshaHub · Local practice environment · Fictional recruitment board
+        ParikshaHub · Temporary demo · Fictional recruitment board
       </footer>
     </>
   );
